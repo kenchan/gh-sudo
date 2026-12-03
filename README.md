@@ -36,8 +36,7 @@ the second step does not do what it looks like; see [Important facts](#important
 ## Important facts
 
 These are easy to get wrong and they shape what `gh sudo` can and cannot do. Each item says whether it is documented by
-GitHub or was observed in our own experiment (gh 2.104.0, github.com, 2026-11-18). The experiment is described in more
-detail in the [design doc](docs/design.md#11-observed-facts-gh-21040-2026-11-18).
+GitHub or was observed in our own experiment (gh 2.104.0, github.com, 2026-11-18).
 
 1. **`gh auth refresh` issues a new token every time and does not revoke the old one** (observed).
    This holds both when adding scopes with `-s` and when removing them with `-r`. In the experiment, after removing
@@ -62,7 +61,9 @@ detail in the [design doc](docs/design.md#11-observed-facts-gh-21040-2026-11-18)
    keys from the web UI instead.
 
    Source: [REST API endpoints for deploy keys](https://docs.github.com/en/rest/deploy-keys/deploy-keys)
-5. **Therefore `gh sudo` removes the elevated token from your machine, but not from GitHub**, just like
+5. **A separate `GH_CONFIG_DIR` does not isolate credentials** (observed). The keyring entries are keyed by host and
+   user name, not by config directory, so logging in from another config directory overwrites your everyday token.
+6. **Therefore `gh sudo` removes the elevated token from your machine, but not from GitHub**, just like
    `gh auth refresh -r`. If you need it gone on GitHub for certain, revoke GitHub CLI under GitHub Settings →
    Applications → Authorized OAuth Apps, then run `gh auth login` again. This also revokes every other gh token for that
    account and deletes the deploy keys described in item 4.
@@ -97,14 +98,16 @@ status of the command, except that a failed restore never exits with 0, and a co
   `gh auth switch`;
 - the token is not stored in the system keyring, or is an expiring token (restoring it would drop its refresh token);
 - the command is a `gh auth` command (aliases and extensions that run `gh auth` are not detected; do not wrap them);
-- another `gh sudo` is already running for the same host.
+- another `gh sudo` is already running for the same host (it takes a lock in the user cache directory; two runs
+  with different `XDG_CACHE_HOME` values do not see each other).
 
 ## Limitations
 
 - **The elevated token stays valid on GitHub** (see [Important facts](#important-facts)). Do **not** try to revoke it
   with `POST /credentials/revoke`.
 - **Other processes see the elevated token while the command runs.** Any gh invoked on the same machine during that
-  time (for example by another terminal or an agent) uses it.
+  time (for example by another terminal or an agent) uses it. Nor does the lock stop other tools from running
+  `gh auth refresh` or `gh auth login` at the same time.
 - **The GitHub CLI authorization keeps the added scope**, so a later `gh auth refresh` may carry it forward.
 - **After Ctrl-C, wait for the `restored the original token` line.** gh does not wait for extensions on Ctrl-C, so
   your shell prompt may come back while `gh sudo` is still restoring.
@@ -113,8 +116,19 @@ status of the command, except that a failed restore never exits with 0, and a co
 - `SIGKILL` and power loss cannot be handled. If `gh sudo` ever reports that it failed to restore the token, run
   `gh auth login -h <host>`.
 
-A mode that uses a dedicated OAuth App and revokes the elevated token on GitHub is described as future work in the
-[design doc](docs/design.md#6-mode-b-dedicated-oauth-app-with-device-flow-future-work).
+A mode that uses a dedicated OAuth App, so that the everyday token is never touched, is tracked in
+[#12](https://github.com/kenchan/gh-sudo/issues/12).
+
+## How gh sudo handles tokens
+
+- Tokens are kept in memory only, in a type that prints as `[REDACTED]`, so they cannot leak through log or panic
+  messages.
+- Tokens reach child processes only on stdin (`gh auth login --with-token`) and come back only on stdout
+  (`gh auth token`). They never appear in argv.
+- The gh processes that `gh sudo` runs itself get `GH_DEBUG=false`, because `GH_DEBUG=api` logs the OAuth exchange,
+  including the token. The wrapped command keeps your `GH_DEBUG`.
+- `gh auth refresh` runs with prompts disabled, so gh never offers to copy the elevated token into a non-gh git
+  credential helper.
 
 ## Development
 
@@ -122,8 +136,7 @@ A mode that uses a dedicated OAuth App and revokes the elevated token on GitHub 
 go test ./...
 ```
 
-See [docs/design.md](docs/design.md) for the design and [docs/manual-test.md](docs/manual-test.md) for the manual test
-that covers the browser approval.
+See [docs/manual-test.md](docs/manual-test.md) for the manual test that covers the browser approval.
 
 Pull requests other than the release pull request are squash-merged automatically once CI passes.
 

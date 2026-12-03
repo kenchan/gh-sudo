@@ -200,6 +200,8 @@ func (r *Runner) activeAccount(ctx context.Context, host string) (account, error
 }
 
 func checkAccount(a account, opts Options) error {
+	// Not switching to --user and back: that would be a second piece of global state to restore, and it would change the
+	// active account for every other process while the command runs.
 	if opts.User != "" && opts.User != a.Login {
 		return fmt.Errorf("%s is not the active account on %s (active: %s). gh auth refresh only works on the active account; run gh auth switch -h %s -u %s first", opts.User, opts.Host, a.Login, opts.Host, opts.User)
 	}
