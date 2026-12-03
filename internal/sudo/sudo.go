@@ -57,7 +57,8 @@ func (r *Runner) Run(opts Options) (code int) {
 		return 1
 	}
 
-	var interrupted atomic.Bool
+	var interrupted, restoring atomic.Bool
+	var restoreSignal atomic.Int64
 	forward := make(chan os.Signal, 1)
 	stopSignals := make(chan struct{})
 	defer close(stopSignals)
@@ -66,6 +67,9 @@ func (r *Runner) Run(opts Options) (code int) {
 			select {
 			case sig := <-r.Signals:
 				interrupted.Store(true)
+				if s, ok := sig.(syscall.Signal); ok && restoring.Load() {
+					restoreSignal.CompareAndSwap(0, int64(s))
+				}
 				select {
 				case forward <- sig:
 				default:
@@ -104,6 +108,7 @@ func (r *Runner) Run(opts Options) (code int) {
 
 	defer func() {
 		p := recover()
+		restoring.Store(true)
 		if err := r.restore(opts.Host, user, original); err != nil {
 			r.restoreFailed(opts.Host, user, err)
 			if code == 0 {
@@ -111,6 +116,9 @@ func (r *Runner) Run(opts Options) (code int) {
 			}
 		} else {
 			r.infof("restored the original token for %s on %s", user, opts.Host)
+		}
+		if s := restoreSignal.Load(); s != 0 && code == 0 {
+			code = 128 + int(s)
 		}
 		if p != nil {
 			panic(p)

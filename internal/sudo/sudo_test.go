@@ -40,6 +40,7 @@ type fakeGH struct {
 	loginIgnores        int
 	loginSource         string
 	command             func(ctx context.Context, forward <-chan os.Signal, args []string) (int, error)
+	onLogin             func()
 
 	scopes             string
 	refreshEnv         []string
@@ -88,6 +89,9 @@ func (f *fakeGH) Output(_ context.Context, _ []string, stdin []byte, args ...str
 	case slices.Equal(args[:2], []string{"auth", "login"}):
 		if !slices.Contains(args, "--with-token") {
 			return nil, errors.New("unexpected login")
+		}
+		if f.onLogin != nil {
+			f.onLogin()
 		}
 		if f.loginFailures > 0 {
 			f.loginFailures--
@@ -610,4 +614,17 @@ func TestRunPassesNoRefreshOnlyToGhThatSupportsIt(t *testing.T) {
 
 func isAuthCall(args []string, sub string) bool {
 	return len(args) > 1 && args[0] == "auth" && args[1] == sub
+}
+
+func TestRunReportsASignalCaughtDuringTheRestore(t *testing.T) {
+	h := newHarness()
+	h.gh.onLogin = func() {
+		h.signals <- syscall.SIGTERM
+		time.Sleep(50 * time.Millisecond)
+	}
+
+	if code := h.runner.Run(defaultOpts()); code != 128+int(syscall.SIGTERM) {
+		t.Errorf("exit code = %d, want %d", code, 128+int(syscall.SIGTERM))
+	}
+	h.gh.assertRestored(t)
 }

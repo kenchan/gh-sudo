@@ -29,6 +29,7 @@ gh sudo -s <scopes> [flags] -- <gh command>
 ```
 
 The exit status is the command's. A failed restore never exits with 0; if it happens, run `gh auth login -h <host>`.
+A signal caught while restoring makes it `128 + signal`.
 
 `gh sudo` refuses to run when a `GH_TOKEN`-style variable is set, the account is not the active one, the token is not
 in the keyring or is an expiring token, the command is `gh auth`, or another `gh sudo` is running for the host.
