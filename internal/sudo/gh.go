@@ -9,7 +9,7 @@ import (
 )
 
 type GH interface {
-	Output(ctx context.Context, stdin []byte, args ...string) ([]byte, error)
+	Output(ctx context.Context, env []string, stdin []byte, args ...string) ([]byte, error)
 	Interactive(ctx context.Context, forward <-chan os.Signal, env []string, args ...string) (int, error)
 }
 
@@ -20,9 +20,9 @@ type ExecGH struct {
 	Path string
 }
 
-func (g ExecGH) Output(ctx context.Context, stdin []byte, args ...string) ([]byte, error) {
+func (g ExecGH) Output(ctx context.Context, env []string, stdin []byte, args ...string) ([]byte, error) {
 	cmd := exec.CommandContext(ctx, g.Path, args...)
-	cmd.Env = append(os.Environ(), internalEnv...)
+	cmd.Env = append(append(os.Environ(), env...), internalEnv...)
 	// Not in the terminal's process group: a second Ctrl-C must not kill the restore and its verification.
 	isolateFromTerminalSignals(cmd)
 	cmd.Stdin = bytes.NewReader(stdin)

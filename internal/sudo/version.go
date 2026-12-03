@@ -12,7 +12,7 @@ var noRefreshSince = [3]int{2, 103, 0}
 var ghVersionPattern = regexp.MustCompile(`^gh version (\d+)\.(\d+)\.(\d+)`)
 
 func (r *Runner) noRefreshArgs(ctx context.Context) []string {
-	out, err := r.GH.Output(ctx, nil, "--version")
+	out, err := r.GH.Output(ctx, nil, nil, "--version")
 	if err == nil && !supportsNoRefresh(out) {
 		return nil
 	}
@@ -20,16 +20,20 @@ func (r *Runner) noRefreshArgs(ctx context.Context) []string {
 }
 
 func supportsNoRefresh(versionOutput []byte) bool {
+	return versionAtLeast(versionOutput, noRefreshSince)
+}
+
+func versionAtLeast(versionOutput []byte, min [3]int) bool {
 	m := ghVersionPattern.FindSubmatch(versionOutput)
 	if m == nil {
 		// Not dropping the flag for an unknown version (such as a source build): a gh that refreshes tokens would rewrite
 		// the saved original token behind gh sudo's back.
 		return true
 	}
-	for i, min := range noRefreshSince {
+	for i, want := range min {
 		n, _ := strconv.Atoi(string(m[i+1]))
-		if n != min {
-			return n > min
+		if n != want {
+			return n > want
 		}
 	}
 	return true
