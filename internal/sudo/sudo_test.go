@@ -65,7 +65,7 @@ func (f *fakeGH) record(args []string, stdin []byte) {
 	f.stdins = append(f.stdins, slices.Clone(stdin))
 }
 
-func (f *fakeGH) Output(_ context.Context, stdin []byte, args ...string) ([]byte, error) {
+func (f *fakeGH) Output(_ context.Context, _ []string, stdin []byte, args ...string) ([]byte, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.record(args, stdin)

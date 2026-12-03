@@ -183,7 +183,7 @@ func (r *Runner) preflight(opts Options) error {
 }
 
 func (r *Runner) activeAccount(ctx context.Context, host string) (account, error) {
-	out, err := r.GH.Output(ctx, nil, append([]string{"auth", "status", "--json", "hosts", "-h", host}, r.noRefresh...)...)
+	out, err := r.GH.Output(ctx, nil, nil, append([]string{"auth", "status", "--json", "hosts", "-h", host}, r.noRefresh...)...)
 	var st authStatus
 	if jsonErr := json.Unmarshal(out, &st); jsonErr != nil {
 		if err != nil {
@@ -218,7 +218,7 @@ func checkAccount(a account, opts Options) error {
 }
 
 func (r *Runner) token(ctx context.Context, host, user string) (secret, error) {
-	out, err := r.GH.Output(ctx, nil, append([]string{"auth", "token", "-h", host, "-u", user}, r.noRefresh...)...)
+	out, err := r.GH.Output(ctx, nil, nil, append([]string{"auth", "token", "-h", host, "-u", user}, r.noRefresh...)...)
 	if err != nil {
 		return secret{}, errors.New("gh auth token failed")
 	}
@@ -270,7 +270,7 @@ func (r *Runner) restore(host, user string, original secret) error {
 			r.Sleep(time.Duration(i) * 2 * time.Second)
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), restoreAttemptTimeout)
-		_, err := r.GH.Output(ctx, []byte(original.reveal()+"\n"), "auth", "login", "-h", host, "--with-token")
+		_, err := r.GH.Output(ctx, nil, []byte(original.reveal()+"\n"), "auth", "login", "-h", host, "--with-token")
 		cancel()
 		if err != nil {
 			lastErr = errors.New("gh auth login --with-token failed")
