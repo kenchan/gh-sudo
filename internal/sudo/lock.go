@@ -11,6 +11,8 @@ import (
 var errLocked = errors.New("locked")
 
 func LockHost(host string) (func(), error) {
+	// Not a fixed path: no single location is writable for every user, and any location derived from the environment
+	// shares the weakness of the cache directory (two runs with different XDG_CACHE_HOME do not see each other).
 	dir, err := os.UserCacheDir()
 	if err != nil {
 		return nil, err
