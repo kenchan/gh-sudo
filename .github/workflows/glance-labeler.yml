@@ -22,7 +22,10 @@ concurrency:
 jobs:
   label:
     runs-on: ubuntu-slim
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    # Not on Dependabot pull requests: they cannot read Actions secrets, so the job would only fail.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
     permissions:
       issues: write
       pull-requests: write
@@ -30,6 +33,8 @@ jobs:
       - uses: kenchan/glance-labeler@9f29d2e7acb530818f49483d79d0c4fdb9bbb2de # v0.1.0
         with:
           api-key: ${{ secrets.GLANCE_API_KEY }}
+          endpoint: https://ai-gateway.lolipop.jp/v1/systemone
+          model: typesafe/jev-latest
           issue-number: ${{ inputs.number }}
           only-labels: skip-changelog, minor, major, bug, enhancement, security
           dry-run: ${{ github.event_name == 'pull_request' || inputs.dry-run }}
