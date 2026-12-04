@@ -1,0 +1,35 @@
+name: glance-labeler
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+  workflow_dispatch:
+    inputs:
+      number:
+        description: Pull request to evaluate
+        required: true
+        type: number
+      dry-run:
+        type: boolean
+        default: true
+
+permissions: {}
+
+concurrency:
+  group: glance-labeler-${{ github.event.pull_request.number || inputs.number }}
+  cancel-in-progress: false
+
+jobs:
+  label:
+    runs-on: ubuntu-slim
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: kenchan/glance-labeler@9f29d2e7acb530818f49483d79d0c4fdb9bbb2de # v0.1.0
+        with:
+          api-key: ${{ secrets.GLANCE_API_KEY }}
+          issue-number: ${{ inputs.number }}
+          only-labels: skip-changelog, minor, major, bug, enhancement, security
+          dry-run: ${{ github.event_name == 'pull_request' || inputs.dry-run }}
