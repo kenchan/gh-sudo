@@ -1,5 +1,10 @@
 # Changelog
 
+## [v0.1.3](https://github.com/kenchan/gh-sudo/compare/v0.1.2...v0.1.3) - 2026-12-05
+
+### Other changes
+- Exit with 128 + signal when a signal arrives during the restore by @kenchan in https://github.com/kenchan/gh-sudo/pull/15
+
 ## [v0.1.2](https://github.com/kenchan/gh-sudo/compare/v0.1.1...v0.1.2) - 2026-11-25
 
 ## [v0.1.1](https://github.com/kenchan/gh-sudo/compare/v0.1.0...v0.1.1) - 2026-11-25
