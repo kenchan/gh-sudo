@@ -1,10 +1,10 @@
 module github.com/kenchan/gh-sudo
 
-go 1.26.7
+go 1.27
 
 require (
-	github.com/cli/go-gh/v2 v2.17.0
-	golang.org/x/sys v0.50.0
+	github.com/cli/go-gh/v2 v2.17.1
+	golang.org/x/sys v0.51.0
 )
 
 require (
@@ -17,7 +17,7 @@ require (
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
 	github.com/kr/pretty v0.3.1 // indirect
 	github.com/lucasb-eyer/go-colorful v1.4.1 // indirect
-	github.com/mattn/go-runewidth v0.0.24 // indirect
+	github.com/mattn/go-runewidth v0.0.31 // indirect
 	github.com/rivo/uniseg v0.4.7 // indirect
 	github.com/xo/terminfo v0.0.0-20220910002029-abceb7e1c41e // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
