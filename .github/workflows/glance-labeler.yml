@@ -30,7 +30,7 @@ jobs:
       issues: write
       pull-requests: write
     steps:
-      - uses: kenchan/glance-labeler@9f29d2e7acb530818f49483d79d0c4fdb9bbb2de # v0.1.0
+      - uses: kenchan/glance-labeler@f471d030f5d0d214c14f8765ef69455f6e616aeb # v0.2.1
         with:
           api-key: ${{ secrets.GLANCE_API_KEY }}
           endpoint: https://ai-gateway.lolipop.jp/v1/systemone
